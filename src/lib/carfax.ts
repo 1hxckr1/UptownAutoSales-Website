@@ -3,6 +3,8 @@ interface VehicleWithVin {
   VIN?: string | null;
   vin_number?: string | null;
   vinNumber?: string | null;
+  carfax_report_url?: string | null;
+  carfax_url?: string | null;
 }
 
 export function normalizeVin(vehicle: VehicleWithVin | string | null | undefined): string | null {
@@ -29,7 +31,7 @@ export function normalizeVin(vehicle: VehicleWithVin | string | null | undefined
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
 
-  if (cleaned.length !== 17) {
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(cleaned)) {
     console.debug(`[CARFAX] normalizeVin: invalid VIN length (${cleaned.length}): "${cleaned}"`);
     return null;
   }
@@ -40,12 +42,24 @@ export function normalizeVin(vehicle: VehicleWithVin | string | null | undefined
 
 export function buildCarfaxUrl(vin: string): string {
   const encodedVin = encodeURIComponent(vin);
-  const url = `http://www.carfax.com/VehicleHistory/p/Report.cfx?partner=DVW_1&vin=${encodedVin}`;
+  const url = `https://www.carfax.com/VehicleHistory/p/Report.cfx?partner=DVW_1&vin=${encodedVin}`;
   console.debug(`[CARFAX] buildCarfaxUrl: generated URL for VIN ${vin}`);
   return url;
 }
 
 export function getCarfaxUrl(vehicle: VehicleWithVin | string | null | undefined): string | null {
+  if (vehicle && typeof vehicle !== 'string') {
+    for (const candidate of [vehicle.carfax_report_url, vehicle.carfax_url]) {
+      if (!candidate) continue;
+      try {
+        const url = new URL(candidate);
+        if (url.protocol === 'https:' && ['www.carfax.com', 'carfax.com'].includes(url.hostname) && !url.username && !url.password && /^\/vehiclehistory\//i.test(url.pathname)) {
+          const reportVin = url.searchParams.get('vin');
+          if (!reportVin || normalizeVin(reportVin) === normalizeVin(vehicle)) return url.href;
+        }
+      } catch { /* Fall back to the vehicle VIN. */ }
+    }
+  }
   const vin = normalizeVin(vehicle);
   if (!vin) return null;
   return buildCarfaxUrl(vin);

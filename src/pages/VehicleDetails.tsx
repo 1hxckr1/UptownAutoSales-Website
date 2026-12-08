@@ -4,7 +4,7 @@ import { Phone, ArrowLeft, Gauge, Fuel, Calendar, Palette, Paintbrush, Zap, File
 import { fenderApi } from '../lib/fenderApi';
 import { useDealer } from '../contexts/DealerContext';
 import { useVehicle } from '../lib/apiHooks';
-import { isValidVin, getCarfaxUrl } from '../lib/carfax';
+import { getCarfaxUrl } from '../lib/carfax';
 import { CarfaxBadges } from '../components/CarfaxBadges';
 import VehicleMediaGallery from '../components/VehicleMediaGallery';
 import { useAnalytics } from '../hooks/useAnalytics';
@@ -96,6 +96,7 @@ export default function VehicleDetails() {
     );
   }
 
+  const carfaxUrl = getCarfaxUrl(vehicle);
   const descriptionParagraphs = vehicle.description
     ? vehicle.description.split(/\n\n+/).filter(p => p.trim())
     : [];
@@ -367,31 +368,23 @@ export default function VehicleDetails() {
                   <RefreshCw className="w-4 h-4" />
                   <span>Trade-In Your Vehicle</span>
                 </Link>
-                {isValidVin(vehicle) ? (
-                  <button
-                    onClick={() => {
-                      ctaClick('carfax_view', { source: 'vehicle_detail', vehicle_id: vehicle.id });
-                      const url = getCarfaxUrl(vehicle);
-                      if (url) window.open(url, '_blank', 'noopener,noreferrer');
-                    }}
-                    className="group relative flex items-center justify-center space-x-2 w-full px-6 py-3.5 rounded-lg bg-orange-50 border border-orange-200 text-orange-700 font-semibold hover:bg-orange-100 transition-all duration-300"
+                {carfaxUrl ? (
+                  <a
+                    href={carfaxUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => ctaClick('carfax_view', { source: 'vehicle_detail', vehicle_id: vehicle.id })}
+                    aria-label="View CARFAX vehicle history report (opens in a new tab)"
+                    className="group flex w-full items-center justify-center gap-2.5 rounded-lg border border-gray-300 bg-white px-4 py-3.5 font-semibold text-gray-900 transition-all hover:border-gray-500 hover:bg-gray-50"
                   >
-                    <FileText className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                    <span>View CARFAX Report</span>
-                    <ExternalLink className="w-3 h-3 opacity-60 group-hover:opacity-100 transition-opacity" />
-                  </button>
+                    <img src="/brands/carfax-logo.svg" alt="CARFAX" className="h-6 w-auto shrink-0" />
+                    <span>View Report</span>
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                  </a>
                 ) : (
-                  <div className="relative group">
-                    <button
-                      disabled
-                      className="flex items-center justify-center space-x-2 w-full px-6 py-3.5 rounded-lg bg-gray-50 border border-gray-200 text-gray-400 font-medium cursor-not-allowed"
-                    >
-                      <FileText className="w-4 h-4" />
-                      <span className="text-sm">CARFAX Report</span>
-                    </button>
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-1.5 bg-gray-900 rounded-lg text-xs text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-                      CARFAX not available (VIN missing)
-                    </div>
+                  <div className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3.5 text-gray-500">
+                    <FileText className="w-4 h-4" />
+                    <span className="text-sm">CARFAX report unavailable</span>
                   </div>
                 )}
               </div>
